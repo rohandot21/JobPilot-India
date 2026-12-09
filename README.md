@@ -2,40 +2,43 @@
 
 A local-first job discovery and application-tracking workflow for India-focused early-career legal, IP/technology law, LegalTech, compliance and selected technology-adjacent roles.
 
-## What's new in v2.0
-- Weighted matching across five role families, with title relevance and early-career seniority checks.
-- India-only filtering based on the vacancy's actual location field (not incidental mentions of India in the advert).
-- URL-normalised duplicate fingerprints that ignore fragments and common tracking parameters.
-- Local SQLite application tracking with statuses and editable notes.
-- Ranked CSV and Markdown vacancy reports, including status and notes.
-- RSS/Atom feed ingestion with explicit location fields and feed-level error reporting.
-- Stronger application-tailoring prompts that require evidence, flag gaps and prohibit invented credentials or experience.
+## Run the web app
 
-## Quick start
 \`\`\`bash
 python -m venv .venv
 # Windows: .venv\\Scripts\\activate
 # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
+streamlit run app.py
+\`\`\`
+
+The app opens in your browser (normally at http://localhost:8501).
+
+## App features
+- Dashboard with saved-job, new-role, active-application and interview counts.
+- Ranked vacancy shortlist.
+- CSV vacancy import and a downloadable CSV header template.
+- Feed scout button for RSS/Atom feeds enabled in \`config/settings.yaml\`.
+- Application tracker with status changes and notes.
+- CSV exports and Markdown report generation.
+
+## CLI commands
+
+\`\`\`bash
 python -m jobpilot_india scout
 python -m jobpilot_india report
-\`\`\`
-
-## Import vacancies
-Fill in \`examples/jobs_template.csv\` with vacancies you have checked:
-\`\`\`bash
-python -m jobpilot_india import-csv examples/jobs_template.csv
-\`\`\`
-The location column must identify an India location or explicitly say Remote - India / Remote, India. A mention of India in the job description is not enough.
-
-## Track applications
-\`\`\`bash
 python -m jobpilot_india status
+python -m jobpilot_india import-csv examples/jobs_template.csv
 python -m jobpilot_india update-status 1 applied
-python -m jobpilot_india note 1 "Recruiter contacted; follow up next week"
-python -m jobpilot_india report
+python -m jobpilot_india note 1 "Follow up next week"
 \`\`\`
-Allowed statuses: interested, applied, interview, rejected, offer, closed, skipped.
+
+## Matching and safeguards
+- Weighted matching across five configured role families.
+- India-only filtering uses the vacancy's stated location, not an incidental mention of India in its description.
+- URL-normalised duplicate fingerprints ignore fragments and common tracking parameters.
+- Early-career experience ceiling and seniority checks.
+- Evidence-led application prompts that prohibit invented credentials or experience.
 
 ## Configure sources and profile
 - Edit \`config/settings.yaml\` to add RSS/Atom feeds that permit automated access. Keep feeds disabled until you have checked their terms and location fields.

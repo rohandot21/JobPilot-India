@@ -50,7 +50,7 @@ st.caption("Your India-focused job search and application command centre.")
 
 with st.sidebar:
     st.header("Workspace")
-    page = st.radio("Navigate", ["Dashboard", "Find & import jobs", "Application tracker", "Reports"])
+    page = st.radio("Navigate", ["Dashboard", "Find & import jobs", "Application tracker", "Application workspace", "Reports"])
     st.divider()
     st.subheader("Quick actions")
     if st.button("↻ Run job scout", use_container_width=True, help="Checks the RSS/Atom feeds enabled in config/settings.yaml"):

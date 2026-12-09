@@ -1,0 +1,25 @@
+country: India
+lookback_days: 21
+max_experience_years: 2
+india_locations: [India, Bengaluru, Bangalore, Mumbai, Pune, Hyderabad, Chennai, Delhi, "New Delhi", Gurugram, Gurgaon, Noida, Kolkata, Ahmedabad, Jaipur, Kochi, "Remote - India", "Remote, India"]
+exclude_locations: ["United Kingdom", UK, "United States", USA, Dubai, UAE, Singapore]
+role_families:
+  ip_technology_law:
+    weight: 1.30
+    keywords: ["intellectual property", IPR, patent, trademark, copyright, "technology law", "IT law", "data privacy", "data protection", "cyber law", "technology transactions"]
+  entry_legal:
+    weight: 1.20
+    keywords: ["legal associate", "junior associate", "legal executive", "legal assistant", "legal analyst", "law graduate", "legal researcher", paralegal]
+  legal_operations:
+    weight: 1.10
+    keywords: ["legal operations", "contract management", "contract analyst", "contract specialist", CLM, "legal process"]
+  compliance_risk:
+    weight: 1.05
+    keywords: ["compliance analyst", "compliance associate", "regulatory compliance", AML, KYC, "risk analyst", "corporate governance"]
+  technology_adjacent:
+    weight: 0.75
+    keywords: ["IT support", "technical support", "IT operations", "systems analyst", "application support", "technology operations"]
+sources:
+  - name: "Example feed (replace)"
+    url: "https://example.com/jobs.rss"
+    enabled: false

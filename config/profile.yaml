@@ -1,0 +1,11 @@
+candidate:
+  education: "Law degree (add exact qualification, institution and dates)"
+  professional_legal_experience_years: 0
+  preferred_country: India
+  preferred_locations: ["Anywhere in India"]
+  interests: ["Intellectual Property and Technology Law", "Data Privacy and IT Law", "Legal Operations and LegalTech", "Compliance, AML/KYC and Risk", "Selected entry-level technology operations roles"]
+  constraints:
+    - "Do not assume professional legal experience."
+    - "Do not claim SQE, Indian Bar enrolment, court practice or specialist certification unless explicitly added and verified."
+    - "Do not invent internships, projects, tools, metrics or achievements."
+verified_facts: []

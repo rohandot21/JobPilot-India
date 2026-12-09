@@ -22,7 +22,7 @@ The app opens in your browser (normally at http://localhost:8501).
 - Application tracker with status changes and notes.
 - CSV exports and Markdown report generation.
 
-## CLI commands
+The Application Workspace uses local text analysis only: keyword overlap is a review aid, not an automated hiring decision. It does not invent candidate facts, verify claims, or submit applications. Review and edit every generated draft before use.\n\n## CLI commands
 
 \`\`\`bash
 python -m jobpilot_india scout

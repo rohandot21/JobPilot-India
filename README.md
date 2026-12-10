@@ -4,6 +4,8 @@ A local-first job discovery and application-tracking workflow for early-career l
 
 ## Browser app (quickest way to use JobPilot)
 
+Deployment workflow can be re-run from the Actions tab after enabling GitHub Pages.
+
 The standalone browser app is in `web/index.html`. It works on desktop and mobile and does not require Python or an account.
 
 ### Publish it with GitHub Pages

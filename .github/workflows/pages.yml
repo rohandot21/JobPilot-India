@@ -3,9 +3,6 @@ name: Deploy JobPilot browser app
 on:
   push:
     branches: [main, jobpilot-v2]
-    paths:
-      - "web/**"
-      - ".github/workflows/pages.yml"
   workflow_dispatch:
 permissions:
   contents: read

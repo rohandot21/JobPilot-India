@@ -171,7 +171,7 @@ async function runLiveSearch(){
  $('runLiveSearch').disabled=true;$('liveStatus').textContent='Searching India job listings…';$('liveResults').innerHTML='<div class="empty">Fetching current vacancies…</div>';
  let tasks=[];
  if(market==='india'||market==='all'){
-  tasks.push((async()=>{let found=[];for(let page=1;page<=3;page++){let batch=await searchYouth4work(q,page);found.push(...batch.rows);if(!batch.hasMore&&batch.rows.length<20)break;if(!batch.rows.length)break;}return found;})());
+  tasks.push((async()=>{let found=[],queries=[q,...liveTerms().slice(0,3)];queries=[...new Set(queries.map(x=>x.trim()).filter(Boolean))];for(const query of queries){for(let page=1;page<=2;page++){let batch=await searchYouth4work(query,page);found.push(...batch.rows);if(!batch.hasMore&&batch.rows.length<20)break;if(!batch.rows.length)break;}}const unique=new Map();for(const job of found){const key=(job.title+'|'+job.company+'|'+job.location).toLowerCase();if(!unique.has(key))unique.set(key,job)}return [...unique.values()];})());
  }
  if(market!=='india'){
   tasks.push(fetch('https://remotive.com/api/remote-jobs?limit=100&search='+encodeURIComponent(q)).then(r=>{if(!r.ok)throw Error('Remotive HTTP '+r.status);return r.json()}).then(d=>(d.jobs||[]).map(j=>liveNormal(j,'Remotive'))));

@@ -160,7 +160,7 @@ async function runLiveSearch(){
   let terms=liveTerms(),age=$('liveAge').value,cutoff=age==='any'?0:Date.now()-Number(age)*86400000,seen=new Set();
   liveJobs=all.filter(j=>{
    let hay=(j.title+' '+j.company+' '+j.location+' '+j.tags+' '+($('liveDepth').value==='full'?j.description:'')).toLowerCase();
-   let loc=j.location.toLowerCase(),m=market==='all'||(market==='remote'?(j.remote||loc.includes('remote')):market==='uk'?/united kingdom|\buk\b|england|scotland|wales|london|manchester|birmingham|leeds|bristol/i.test(loc):/germany|france|netherlands|ireland|spain|italy|europe|berlin|paris|amsterdam|dublin|remote/i.test(loc));
+   let loc=j.location.toLowerCase(),m=market==='all'||(market==='india'?/india|bengaluru|bangalore|mumbai|pune|hyderabad|chennai|delhi|gurugram|gurgaon|noida|kolkata|ahmedabad|jaipur|kochi/i.test(loc):market==='remote'?(j.remote||loc.includes('remote')):market==='uk'?/united kingdom|\\buk\\b|england|scotland|wales|london|manchester|birmingham|leeds|bristol/i.test(loc):/germany|france|netherlands|ireland|spain|italy|europe|berlin|paris|amsterdam|dublin|remote/i.test(loc));
    let recent=!cutoff||(j.posted&&new Date(j.posted).getTime()>=cutoff),key=(j.title+'|'+j.company+'|'+j.location).toLowerCase();
    if(!terms.some(t=>hay.includes(t))||!m||!recent||seen.has(key))return false;
    seen.add(key);j.match=liveScore(j,terms);return true;

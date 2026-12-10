@@ -20,9 +20,12 @@ The app opens in your browser (normally at http://localhost:8501).
 - CSV vacancy import and a downloadable CSV header template.
 - Feed scout button for RSS/Atom feeds enabled in \`config/settings.yaml\`.
 - Application tracker with status changes and notes.
+- Application Workspace: paste a job description and CV to create a requirement evidence matrix, surface CV text for review, draft a cover-letter framework and prepare interview questions.
 - CSV exports and Markdown report generation.
 
-The Application Workspace uses local text analysis only: keyword overlap is a review aid, not an automated hiring decision. It does not invent candidate facts, verify claims, or submit applications. Review and edit every generated draft before use.\n\n## CLI commands
+The Application Workspace uses local text analysis only: keyword overlap is a review aid, not an automated hiring decision. It does not invent candidate facts, verify claims, or submit applications. Review and edit every generated draft before use.
+
+## CLI commands
 
 \`\`\`bash
 python -m jobpilot_india scout

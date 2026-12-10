@@ -220,7 +220,8 @@ async function runLiveSearch(){
    if(fit.score<28||!m||!recent||seen.has(key))return false;
    seen.add(key);j.match=fit.score;j.fitRole=fit.role;j.fitEvidence=fit.evidence;j.fitEntry=fit.entry;return true;
   });
-  const autoAdded=autoSaveLiveMatches(liveJobs);\n  $('liveStatus').textContent=liveJobs.length+' CV-matched vacancies from '+all.length+' fetched listings · '+autoAdded+' new vacancies automatically saved'+(errors.length?' · Source error: '+errors.join(' | '):' · India source: Youth4work');
+  const autoAdded=autoSaveLiveMatches(liveJobs);
+  $('liveStatus').textContent=liveJobs.length+' CV-matched vacancies from '+all.length+' fetched listings · '+autoAdded+' new vacancies automatically saved'+(errors.length?' · Source error: '+errors.join(' | '):' · India source: Youth4work');
   if(!all.length&&errors.length)$('liveResults').innerHTML='<div class="empty"><strong>India job feed could not be reached</strong>'+safe(errors.join(' · '))+'<p class="small">Try again shortly. This is a source/API error, not proof that no Indian vacancies exist.</p></div>';
   else if(!liveJobs.length&&market==='india')$('liveResults').innerHTML='<div class="empty"><strong>No matches in the India feed for these terms</strong>Try a broader title such as legal, compliance, analyst, associate, AML or KYC. Use the India job-board links below to check wider coverage.</div>';
   else renderLiveResults();
@@ -270,7 +271,9 @@ function download(name,content,type){let a=document.createElement('a'),u=URL.cre
 $('exportJobs').onclick=()=>{let cols=['title','company','country','location','family','url','score','status','notes'];let csv=[cols.join(','),...jobs.map(j=>cols.map(k=>'"'+String(j[k]??'').replace(/"/g,'""')+'"').join(','))].join('\n');download('jobpilot-v2-vacancies.csv','\ufeff'+csv,'text/csv;charset=utf-8');};
 $('backupBtn').onclick=()=>download('jobpilot-v2-backup.json',JSON.stringify({jobs,profile},null,2),'application/json');
 $('restoreBtn').onclick=()=>$('backupFile').click();
-$('backupFile').onchange=async e=>{try{let d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.jobs))throw Error('Invalid backup');jobs=d.jobs;profile=d.profile||profile;save();localStorage.setItem(PROFILE,JSON.stringify(profile));loadProfile();renderAll();\n// Automatically discover and save relevant India vacancies whenever the workspace is opened.\nif($('liveMarket').value==='india')runLiveSearch();toast('Backup restored')}catch(err){toast('Could not restore backup: '+err.message)}};
+$('backupFile').onchange=async e=>{try{let d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.jobs))throw Error('Invalid backup');jobs=d.jobs;profile=d.profile||profile;save();localStorage.setItem(PROFILE,JSON.stringify(profile));loadProfile();renderAll();
+// Automatically discover and save relevant India vacancies whenever the workspace is opened.
+if($('liveMarket').value==='india')runLiveSearch();toast('Backup restored')}catch(err){toast('Could not restore backup: '+err.message)}};
 $('clearData').onclick=()=>{if(confirm('Delete every saved vacancy from this browser? This cannot be undone unless you have a backup.')){jobs=[];save();renderAll();toast('Saved vacancies cleared')}};
 function loadProfile(){$('pEducation').value=profile.education||'';$('pMarkets').value=profile.markets||'India and United Kingdom';$('pRoles').value=profile.roles||'';$('pFacts').value=profile.facts||''}
 $('saveProfile').onclick=()=>{profile={education:$('pEducation').value,markets:$('pMarkets').value,roles:$('pRoles').value,facts:$('pFacts').value};localStorage.setItem(PROFILE,JSON.stringify(profile));toast('Profile saved')};

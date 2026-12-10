@@ -44,11 +44,11 @@
 
  <section class="view" id="view-search">
   <div class="card"><div class="cardhead"><div><h2>Live vacancy discovery</h2><div class="small muted">Search public job feeds, rank results and save suitable roles straight to your tracker.</div></div><span class="tag green">Live search</span></div>
-   <div class="formgrid"><div class="field"><label>Keywords / role</label><input id="liveQuery" value="compliance analyst" placeholder="e.g. legal, compliance, AML, risk analyst"></div><div class="field"><label>Market</label><select id="liveMarket"><option value="all">All available markets</option><option value="uk">United Kingdom</option><option value="europe">Europe</option><option value="remote">Remote</option><option value="india">India</option></select></div></div>
+   <div class="formgrid"><div class="field"><label>Keywords / role</label><input id="liveQuery" value="compliance analyst" placeholder="e.g. legal, compliance, AML, risk analyst"></div><div class="field"><label>Market</label><select id="liveMarket"><option value="india" selected>India</option><option value="all">All available markets</option><option value="uk">United Kingdom</option><option value="europe">Europe</option><option value="remote">Remote</option></select></div></div>
    <div class="formgrid"><div class="field"><label>Posted within</label><select id="liveAge"><option value="any">Any available date</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></div><div class="field"><label>Search depth</label><select id="liveDepth"><option value="title">Title and tags</option><option value="full">Title, tags and description</option></select></div></div>
    <div class="actions"><button class="btn" id="runLiveSearch">⌕ Search live vacancies</button><button class="btn ghost" id="clearLiveSearch">Clear results</button><span class="small muted" id="liveStatus">Search public feeds for current openings.</span></div>
   </div>
-  <div class="notice" id="sourceNotice">Live sources: Remotive (remote roles) and Arbeitnow (Europe-focused roles). Coverage is not comprehensive, especially for India and UK-wide listings.</div>
+  <div class="notice" id="sourceNotice">India source: Youth4work public live-jobs API. Other markets use Remotive and Arbeitnow. Coverage varies by provider; verify every vacancy at source.</div>
   <div class="toolbar" style="margin-top:15px"><input id="liveFilter" placeholder="Filter results by employer, title or location…"><select id="liveSort"><option value="match">Best match</option><option value="newest">Newest first</option></select></div>
   <div id="liveResults"><div class="empty"><strong>Ready to find vacancies</strong>Enter a role or skill and select Search live vacancies.</div></div>
   <div class="card" id="indiaLinks" style="margin-top:16px;display:none"><h2>Additional India job searches</h2><p class="small muted">The free feeds do not provide reliable India-wide coverage. These links open current searches on established job boards.</p><div class="actions" id="indiaSearchLinks"></div></div>
@@ -147,6 +147,9 @@ async function runLiveSearch(){
  if(!q){toast('Enter a job title or skill');return}
  $('runLiveSearch').disabled=true;$('liveStatus').textContent='Searching live job feeds…';$('liveResults').innerHTML='<div class="empty">Fetching current vacancies…</div>';
  let tasks=[];
+ if(market==='india'||market==='all'){
+  tasks.push(fetch('https://mcp.youth4work.com/api/v1/public/tools/search_jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:q,page:1})}).then(async r=>{if(!r.ok)throw Error('Youth4work HTTP '+r.status);let d=await r.json();let rows=d.results||d.data||d.jobs||[];return rows.map(j=>({id:String(j.id||j.job_id||j.url||j.title),title:j.title||j.job_title||'Untitled role',company:j.company||j.company_name||'Employer not listed',location:[j.city,j.state,'India'].filter(Boolean).join(', '),url:j.url||j.job_url||j.apply_url||'',description:liveClean(j.description||j.summary||''),tags:j.skills||'',source:'Youth4work',posted:j.posted||j.posted_at||null,remote:/remote|work from home/i.test(String(j.type||j.work_mode||''))}));}));
+ }
  if(market!=='india'){
   tasks.push(fetch('https://remotive.com/api/remote-jobs?limit=100&search='+encodeURIComponent(q)).then(r=>{if(!r.ok)throw Error('Remotive HTTP '+r.status);return r.json()}).then(d=>(d.jobs||[]).map(j=>liveNormal(j,'Remotive'))));
   tasks.push(fetch('https://www.arbeitnow.com/api/job-board-api?page=1').then(r=>{if(!r.ok)throw Error('Arbeitnow HTTP '+r.status);return r.json()}).then(d=>(d.data||[]).map(j=>liveNormal(j,'Arbeitnow'))));
@@ -181,7 +184,7 @@ function renderLiveResults(){
  document.querySelectorAll('[data-save-live]').forEach(b=>b.onclick=()=>{
  let j=liveJobs.find(x=>String(x.id)===b.dataset.saveLive);if(!j)return;
  if(jobs.some(x=>x.sourceUrl===j.url||(x.title===j.title&&x.company===j.company))){toast('Already saved');return}
- jobs.push({id:String(Date.now()),title:j.title,company:j.company,country:/united kingdom|england|scotland|wales|london|manchester/i.test(j.location)?'United Kingdom':j.remote?'Remote':'Other',location:j.location,family:'Other',url:j.url,sourceUrl:j.url,source:j.source,score:j.match,status:'New',notes:'Found via '+j.source+'. Verify vacancy details and closing date with the employer.',updated:new Date().toISOString()});
+ jobs.push({id:String(Date.now()),title:j.title,company:j.company,country:/india|bengaluru|bangalore|mumbai|pune|hyderabad|chennai|delhi|gurugram|gurgaon|noida|kolkata|ahmedabad|jaipur|kochi/i.test(j.location)||j.source==='Youth4work'?'India':/united kingdom|england|scotland|wales|london|manchester/i.test(j.location)?'United Kingdom':j.remote?'Remote':'Other',location:j.location,family:'Other',url:j.url,sourceUrl:j.url,source:j.source,score:j.match,status:'New',notes:'Found via '+j.source+'. Verify vacancy details and closing date with the employer.',updated:new Date().toISOString()});
  save();renderAll();renderLiveResults();toast('Vacancy saved to your tracker')
  });
 }

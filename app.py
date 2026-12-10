@@ -9,6 +9,9 @@ import streamlit as st
 from jobpilot_india.core import (
     DB, OUT, add_note, connect, import_csv, report, scout, update_status
 )
+from jobpilot_india.application_workspace import (
+    analyse_application, build_cover_letter_framework, interview_questions
+)
 
 st.set_page_config(
     page_title="JobPilot India",
@@ -169,6 +172,59 @@ elif page == "Application tracker":
         st.divider()
         st.markdown("#### All tracked roles")
         st.dataframe(jobs[["id", "title", "company", "status", "notes"]], hide_index=True, use_container_width=True)
+
+
+elif page == "Application workspace":
+    st.subheader("Tailor an application — using evidence, not guesswork")
+    st.write("Paste one vacancy and the CV text you want to use. JobPilot compares the advert with the text you provide; it does not verify facts or invent missing experience.")
+    with st.form("application_workspace_form"):
+        role = st.text_input("Job title", placeholder="e.g. Junior Legal Associate")
+        company = st.text_input("Employer", placeholder="e.g. Example Legal")
+        job_description = st.text_area("Full job description", height=260, placeholder="Paste the vacancy description, including requirements and responsibilities…")
+        cv_text = st.text_area("Your CV text", height=260, placeholder="Paste your current CV text. Avoid adding information you cannot verify…")
+        submitted = st.form_submit_button("Analyse this application", type="primary")
+    if submitted:
+        if not job_description.strip() or not cv_text.strip():
+            st.error("Please provide both the job description and your CV text.")
+        else:
+            result = analyse_application(job_description, cv_text)
+            st.session_state["jp_application_result"] = result
+            st.session_state["jp_application_role"] = role
+            st.session_state["jp_application_company"] = company
+    result = st.session_state.get("jp_application_result")
+    if result:
+        st.divider()
+        st.markdown("#### Requirement-by-requirement evidence check")
+        st.caption("Keyword overlap is a review aid, not an eligibility score. Read each requirement and confirm the context yourself.")
+        if result["requirements"]:
+            st.dataframe(pd.DataFrame(result["requirements"]), hide_index=True, use_container_width=True)
+        else:
+            st.info("No clearly worded requirements were detected. Review the advert manually; try including its essential criteria section.")
+        st.markdown("#### CV evidence available")
+        evidence = result["evidence_lines"]
+        if evidence:
+            for line in evidence:
+                st.markdown(f"- {line}")
+        else:
+            st.info("No usable CV bullet lines were detected. You can still review the requirement matrix.")
+        st.markdown("#### Cover-letter framework")
+        letter = build_cover_letter_framework(
+            st.session_state.get("jp_application_company", ""),
+            st.session_state.get("jp_application_role", ""),
+            evidence,
+        )
+        letter = st.text_area("Edit before using", value=letter, height=360, key="jp_cover_letter")
+        st.download_button("Download cover-letter draft", letter, "jobpilot_cover_letter_draft.txt", "text/plain")
+        st.markdown("#### Interview preparation")
+        for i, question in enumerate(interview_questions(result["requirements"]), 1):
+            st.markdown(f"{i}. {question}")
+        st.download_button(
+            "Download requirement analysis (CSV)",
+            pd.DataFrame(result["requirements"]).to_csv(index=False).encode("utf-8-sig"),
+            "jobpilot_requirement_analysis.csv",
+            "text/csv",
+        )
+        st.warning("This workspace does not determine legal eligibility, verify vacancy status, or submit applications. Check every claim and requirement before sending anything.")
 
 elif page == "Reports":
     st.subheader("Ranked shortlist and reports")

@@ -45,7 +45,7 @@
  <section class="view" id="view-search">
   <div class="card"><div class="cardhead"><div><h2>Live vacancy discovery</h2><div class="small muted">Search public job feeds, rank results and save suitable roles straight to your tracker.</div></div><span class="tag green">Live search</span></div>
    <div class="formgrid"><div class="field"><label>Keywords / role</label><input id="liveQuery" value="compliance analyst" placeholder="e.g. legal, compliance, AML, risk analyst"></div><div class="field"><label>Market</label><select id="liveMarket"><option value="india" selected>India</option><option value="all">All available markets</option><option value="uk">United Kingdom</option><option value="europe">Europe</option><option value="remote">Remote</option></select></div></div>
-   <div class="formgrid"><div class="field"><label>Posted within</label><select id="liveAge"><option value="any">Any available date</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></div><div class="field"><label>Search depth</label><select id="liveDepth"><option value="title">Title and tags</option><option value="full">Title, tags and description</option></select></div></div>
+   <div class="formgrid"><div class="field"><label>Indian city (optional)</label><input id="liveCity" placeholder="e.g. Bengaluru, Mumbai, Pune"></div><div class="field"><label>Job type</label><select id="liveType"><option value="">All job types</option><option value="full-time">Full-time</option><option value="part-time">Part-time</option><option value="internship">Internship</option><option value="work-from-home">Work from home</option></select></div></div><div class="formgrid"><div class="field"><label>Posted within</label><select id="liveAge"><option value="any">Any available date</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></div><div class="field"><label>Search depth</label><select id="liveDepth"><option value="title">Title and tags</option><option value="full">Title, tags and description</option></select></div></div>
    <div class="actions"><button class="btn" id="runLiveSearch">⌕ Search live vacancies</button><button class="btn ghost" id="clearLiveSearch">Clear results</button><span class="small muted" id="liveStatus">Search public feeds for current openings.</span></div>
   </div>
   <div class="notice" id="sourceNotice">India source: Youth4work public live-jobs API. Other markets use Remotive and Arbeitnow. Coverage varies by provider; verify every vacancy at source.</div>
@@ -142,11 +142,16 @@ function liveClean(s){return String(s||'').replace(/<[^>]*>/g,' ').replace(/&nbs
 function liveTerms(){return $('liveQuery').value.toLowerCase().split(/[,\s]+/).filter(x=>x.length>2)}
 function liveScore(j,terms){let hay=(j.title+' '+j.company+' '+j.location+' '+j.tags+' '+($('liveDepth').value==='full'?j.description:'')).toLowerCase();let hits=terms.filter(t=>hay.includes(t));return Math.round(hits.length/Math.max(1,terms.length)*100)+(terms.some(t=>j.title.toLowerCase().includes(t))?15:0)}
 function liveNormal(j,source){let d=j.created_at?new Date(Number(j.created_at)*1000):j.publication_date?new Date(j.publication_date):j.date?new Date(j.date):null;return {id:String(j.slug||j.id||j.url||j.title),title:j.title||'Untitled role',company:j.company_name||j.company||'Employer not listed',location:j.location||j.candidate_required_location||(j.remote?'Remote':''),url:j.url||j.apply_url||j.applyUrl||'',description:liveClean(j.description||j.descriptionPlain||''),tags:(j.tags||[]).join(' '),source,posted:d&&!isNaN(d)?d.toISOString():null,remote:!!j.remote}}
-function youthRows(payload){
- const candidates=[payload?.results,payload?.data,payload?.jobs,payload?.result?.results,payload?.result?.data,payload?.result?.jobs,payload?.structuredContent?.results,payload?.structuredContent?.data];
- for(const x of candidates){if(Array.isArray(x))return x;if(x&&Array.isArray(x.items))return x.items}
+function youthRows(payload,depth=0){
+ if(depth>6||payload==null)return [];
  if(Array.isArray(payload))return payload;
- if(Array.isArray(payload?.content)){for(const c of payload.content){if(typeof c.text==='string'){try{return youthRows(JSON.parse(c.text))}catch{}}}}
+ if(typeof payload==='string'){try{return youthRows(JSON.parse(payload),depth+1)}catch{return []}}
+ if(typeof payload!=='object')return [];
+ for(const key of ['results','jobs','items','records'])if(Array.isArray(payload[key]))return payload[key];
+ for(const key of ['data','result','structuredContent','structured_content','response','output']){
+  if(payload[key]){const rows=youthRows(payload[key],depth+1);if(rows.length)return rows}
+ }
+ if(Array.isArray(payload.content)){for(const part of payload.content){const rows=youthRows(part?.text??part,depth+1);if(rows.length)return rows}}
  return [];
 }
 function youthText(v){if(Array.isArray(v))return v.map(x=>typeof x==='string'?x:(x?.name||x?.skill||'')).filter(Boolean).join(' ');return typeof v==='string'?v:''}
@@ -158,7 +163,8 @@ function youthNormal(j){
  return {id:String(j.id||j.job_id||j.jobId||j.url||j.title),title:j.title||j.job_title||j.jobTitle||'Untitled role',company:j.company||j.company_name||j.companyName||j.employer||j.organization||'Employer not listed',location:location||'India',url:j.url||j.job_url||j.apply_url||j.applyUrl||j.jobUrl||'',description:liveClean(j.description||j.summary||j.shortDescription||''),tags:youthText(j.skills||j.tags||j.requiredSkills),source:'Youth4work',posted:posted?(/^[0-9]{10,13}$/.test(String(posted))?new Date(Number(posted)<1e12?Number(posted)*1000:Number(posted)).toISOString():posted):null,remote:/remote|work from home/i.test(String(j.type||j.work_mode||j.workMode||'')),experience:j.experienceYears??j.experience??null,salary:j.salaryLakhsPerYear??j.salary??null};
 }
 async function searchYouth4work(query,page){
- const response=await fetch('https://mcp.youth4work.com/api/v1/public/tools/search_jobs',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query, page})});
+ const args={query, page};const city=$('liveCity')?.value.trim();const type=$('liveType')?.value;if(city)args.city=city;if(type)args.type=type;
+ const response=await fetch('https://mcp.youth4work.com/api/v1/public/tools/search_jobs',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(args)});
  const body=await response.json().catch(()=>({}));
  if(!response.ok)throw Error('Youth4work returned HTTP '+response.status+(body.error?': '+body.error:''));
  const rows=youthRows(body);
@@ -183,7 +189,7 @@ async function runLiveSearch(){
   let terms=liveTerms(),age=$('liveAge').value,cutoff=age==='any'?0:Date.now()-Number(age)*86400000,seen=new Set();
   liveJobs=all.filter(j=>{
    let hay=(j.title+' '+j.company+' '+j.location+' '+j.tags+' '+($('liveDepth').value==='full'?j.description:'')).toLowerCase();
-   let loc=j.location.toLowerCase(),m=market==='all'||(market==='india'?/india|bengaluru|bangalore|mumbai|pune|hyderabad|chennai|delhi|gurugram|gurgaon|noida|kolkata|ahmedabad|jaipur|kochi/i.test(loc):market==='remote'?(j.remote||loc.includes('remote')):market==='uk'?/united kingdom|\\buk\\b|england|scotland|wales|london|manchester|birmingham|leeds|bristol/i.test(loc):/germany|france|netherlands|ireland|spain|italy|europe|berlin|paris|amsterdam|dublin|remote/i.test(loc));
+   let loc=j.location.toLowerCase(),m=market==='all'||market==='india'||(market==='remote'?(j.remote||loc.includes('remote')):market==='uk'?/united kingdom|\\buk\\b|england|scotland|wales|london|manchester|birmingham|leeds|bristol/i.test(loc):/germany|france|netherlands|ireland|spain|italy|europe|berlin|paris|amsterdam|dublin|remote/i.test(loc));
    let recent=!cutoff||(j.posted&&new Date(j.posted).getTime()>=cutoff),key=(j.title+'|'+j.company+'|'+j.location).toLowerCase();
    if(!terms.some(t=>hay.includes(t))||!m||!recent||seen.has(key))return false;
    seen.add(key);j.match=liveScore(j,terms);return true;

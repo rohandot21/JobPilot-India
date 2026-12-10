@@ -16,7 +16,7 @@
  <div class="brand"><div class="mark">✦</div><div><b>JobPilot v2</b><small>Career command centre</small></div></div>
  <div><div class="navlabel">WORKSPACE</div><nav class="nav">
  <button class="active" data-view="dashboard"><span class="ico">▦</span>Dashboard</button>
- <button data-view="jobs"><span class="ico">⌕</span>Job discovery</button>
+ <button data-view="search"><span class="ico">⌕</span>Auto vacancy search</button><button data-view="jobs"><span class="ico">▤</span>Saved vacancies</button>
  <button data-view="tracker"><span class="ico">✓</span>Application tracker</button>
  <button data-view="workspace"><span class="ico">✎</span>Application studio</button>
  <button data-view="profile"><span class="ico">◎</span>Career profile</button>
@@ -41,6 +41,18 @@
   <div class="card" style="margin-top:16px"><div class="cardhead"><h2>Your next steps</h2><span class="tag">Getting started</span></div><div class="split"><div><b>01 · Build your shortlist</b><p class="small muted">Add vacancies from employer career pages or import a CSV. Review each role before applying.</p></div><div><b>02 · Tailor each application</b><p class="small muted">Compare the job description with your CV, identify evidence gaps and draft a focused cover letter.</p></div><div><b>03 · Track every application</b><p class="small muted">Record status changes, notes, dates and next actions in one place.</p></div><div><b>04 · Review your strategy</b><p class="small muted">Export your pipeline and spot which role families deserve more attention.</p></div></div></div>
  </section>
 
+
+ <section class="view" id="view-search">
+  <div class="card"><div class="cardhead"><div><h2>Live vacancy discovery</h2><div class="small muted">Search public job feeds, rank results and save suitable roles straight to your tracker.</div></div><span class="tag green">Live search</span></div>
+   <div class="formgrid"><div class="field"><label>Keywords / role</label><input id="liveQuery" value="compliance analyst" placeholder="e.g. legal, compliance, AML, risk analyst"></div><div class="field"><label>Market</label><select id="liveMarket"><option value="all">All available markets</option><option value="uk">United Kingdom</option><option value="europe">Europe</option><option value="remote">Remote</option><option value="india">India</option></select></div></div>
+   <div class="formgrid"><div class="field"><label>Posted within</label><select id="liveAge"><option value="any">Any available date</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></div><div class="field"><label>Search depth</label><select id="liveDepth"><option value="title">Title and tags</option><option value="full">Title, tags and description</option></select></div></div>
+   <div class="actions"><button class="btn" id="runLiveSearch">⌕ Search live vacancies</button><button class="btn ghost" id="clearLiveSearch">Clear results</button><span class="small muted" id="liveStatus">Search public feeds for current openings.</span></div>
+  </div>
+  <div class="notice" id="sourceNotice">Live sources: Remotive (remote roles) and Arbeitnow (Europe-focused roles). Coverage is not comprehensive, especially for India and UK-wide listings.</div>
+  <div class="toolbar" style="margin-top:15px"><input id="liveFilter" placeholder="Filter results by employer, title or location…"><select id="liveSort"><option value="match">Best match</option><option value="newest">Newest first</option></select></div>
+  <div id="liveResults"><div class="empty"><strong>Ready to find vacancies</strong>Enter a role or skill and select Search live vacancies.</div></div>
+  <div class="card" id="indiaLinks" style="margin-top:16px;display:none"><h2>Additional India job searches</h2><p class="small muted">The free feeds do not provide reliable India-wide coverage. These links open current searches on established job boards.</p><div class="actions" id="indiaSearchLinks"></div></div>
+ </section>
  <section class="view" id="view-jobs">
   <div class="card"><div class="cardhead"><h2>Job discovery</h2><div class="actions"><button class="btn secondary" id="importBtn">Import CSV</button><button class="btn" id="addBtn">＋ Add vacancy</button><input type="file" id="csvFile" accept=".csv,text/csv" hidden></div></div>
    <div class="toolbar"><input id="jobSearch" placeholder="Search title, employer or location…"><select id="countryFilter"><option value="">All markets</option><option>India</option><option>United Kingdom</option><option>Remote</option></select><select id="statusFilter"><option value="">All statuses</option><option>New</option><option>Interested</option><option>Applied</option><option>Interview</option><option>Offer</option><option>Rejected</option><option>Closed</option></select></div>
@@ -107,13 +119,14 @@
 <script>
 const KEY='jobpilot_v2_jobs', PROFILE='jobpilot_v2_profile';
 let jobs=JSON.parse(localStorage.getItem(KEY)||'[]');
+let liveJobs=[];
 let profile=JSON.parse(localStorage.getItem(PROFILE)||'null')||{education:'Law degree',markets:'India and United Kingdom',roles:'Legal, IP and technology law, LegalTech, compliance, AML/KYC, risk, legal operations and selected IT support roles.',facts:''};
 const $=id=>document.getElementById(id);
 const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const save=()=>localStorage.setItem(KEY,JSON.stringify(jobs));
 function toast(msg){$('toast').textContent=msg;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2400)}
 function tag(status){let cls=['Applied','Interview','Offer'].includes(status)?'green':['Interested','New'].includes(status)?'amber':['Rejected','Closed'].includes(status)?'red':'';return '<span class="tag '+cls+'">'+safe(status)+'</span>'}
-function showView(name){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+name));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===name));let titles={dashboard:['OVERVIEW','Dashboard','A clearer route from job search to offer.'],jobs:['OPPORTUNITIES','Job discovery','Build a focused shortlist across India and the UK.'],tracker:['APPLICATIONS','Application tracker','Keep every application moving.'],workspace:['APPLICATION STUDIO','Application studio','Compare requirements with evidence in your CV.'],profile:['YOUR STRATEGY','Career profile','Keep your career direction and verified facts up to date.'],reports:['YOUR DATA','Reports & exports','Take your job-search records with you.']};$('eyebrow').textContent=titles[name][0];$('heading').textContent=titles[name][1];$('subtitle').textContent=titles[name][2];if(name==='jobs')renderJobs();if(name==='tracker')renderTracker()}
+function showView(name){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+name));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===name));let titles={dashboard:['OVERVIEW','Dashboard','A clearer route from job search to offer.'],search:['LIVE DISCOVERY','Auto vacancy search','Find live public-feed vacancies and save relevant roles.'],jobs:['SAVED OPPORTUNITIES','Saved vacancies','Manage and track the roles you have shortlisted.'],tracker:['APPLICATIONS','Application tracker','Keep every application moving.'],workspace:['APPLICATION STUDIO','Application studio','Compare requirements with evidence in your CV.'],profile:['YOUR STRATEGY','Career profile','Keep your career direction and verified facts up to date.'],reports:['YOUR DATA','Reports & exports','Take your job-search records with you.']};$('eyebrow').textContent=titles[name][0];$('heading').textContent=titles[name][1];$('subtitle').textContent=titles[name][2];if(name==='jobs')renderJobs();if(name==='tracker')renderTracker();if(name==='search')renderLiveResults()}
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.go)));
 function openAdd(job){$('jobForm').reset();$('editId').value=job?.id||'';$('dialogTitle').textContent=job?'Edit vacancy':'Add vacancy';if(job){$('jTitle').value=job.title;$('jCompany').value=job.company;$('jCountry').value=job.country;$('jLocation').value=job.location||'';$('jFamily').value=job.family||'Other';$('jUrl').value=job.url||'';$('jScore').value=job.score??50;$('jStatus').value=job.status||'New';$('jNotes').value=job.notes||''}$('jobDialog').showModal()}
@@ -124,6 +137,58 @@ function bindEdit(){document.querySelectorAll('[data-edit]').forEach(b=>b.onclic
 function renderJobs(){let q=$('jobSearch').value.toLowerCase(),country=$('countryFilter').value,status=$('statusFilter').value;let list=jobs.filter(j=>(!q||(j.title+' '+j.company+' '+j.location).toLowerCase().includes(q))&&(!country||j.country===country)&&(!status||j.status===status)).sort((a,b)=>(b.score||0)-(a.score||0));$('jobsTable').innerHTML=list.length?'<div class="tablewrap"><table><thead><tr><th>Opportunity</th><th>Match</th><th>Status</th><th>Vacancy</th><th>Actions</th></tr></thead><tbody>'+list.map(j=>row(j)).join('')+'</tbody></table></div>':'<div class="empty"><strong>No matching vacancies yet</strong>Add a role manually or import your job list as a CSV.</div>';bindEdit()}
 function renderTracker(){let list=[...jobs].sort((a,b)=>new Date(b.updated||0)-new Date(a.updated||0));$('trackerTable').innerHTML=list.length?'<div class="tablewrap"><table><thead><tr><th>Role</th><th>Match</th><th>Stage</th><th>Vacancy</th><th>Actions</th></tr></thead><tbody>'+list.map(j=>row(j,true)).join('')+'</tbody></table></div>':'<div class="empty"><strong>Your tracker is ready</strong>Add vacancies to start tracking applications.</div>';bindEdit()}
 function renderDashboard(){let total=jobs.length,review=jobs.filter(j=>['New','Interested'].includes(j.status)).length,active=jobs.filter(j=>['Applied','Interview'].includes(j.status)).length,interviews=jobs.filter(j=>j.status==='Interview').length;$('m-total').textContent=total;$('m-review').textContent=review;$('m-active').textContent=active;$('m-interviews').textContent=interviews;let top=[...jobs].sort((a,b)=>(b.score||0)-(a.score||0)).slice(0,5);$('topJobs').innerHTML=top.length?'<div class="tablewrap"><table><thead><tr><th>Opportunity</th><th>Match</th><th>Status</th></tr></thead><tbody>'+top.map(j=>'<tr><td><b>'+safe(j.title)+'</b><div class="small muted">'+safe(j.company)+' · '+safe(j.country)+'</div></td><td class="match">'+Number(j.score||0)+'/100</td><td>'+tag(j.status)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty"><strong>Your shortlist starts here</strong>Add your first vacancy to see your best matches.</div>';let stages=['New','Interested','Applied','Interview','Offer','Rejected','Closed'];$('pipeline').innerHTML=stages.map(s=>{let n=jobs.filter(j=>j.status===s).length,p=total?Math.round(n/total*100):0;return '<div style="margin:12px 0"><div class="cardhead" style="margin-bottom:5px"><span class="small">'+s+'</span><b class="small">'+n+'</b></div><div class="progress"><span style="width:'+p+'%"></span></div></div>'}).join('')}
+
+function liveClean(s){return String(s||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim()}
+function liveTerms(){return $('liveQuery').value.toLowerCase().split(/[,\s]+/).filter(x=>x.length>2)}
+function liveScore(j,terms){let hay=(j.title+' '+j.company+' '+j.location+' '+j.tags+' '+($('liveDepth').value==='full'?j.description:'')).toLowerCase();let hits=terms.filter(t=>hay.includes(t));return Math.round(hits.length/Math.max(1,terms.length)*100)+(terms.some(t=>j.title.toLowerCase().includes(t))?15:0)}
+function liveNormal(j,source){let d=j.created_at?new Date(Number(j.created_at)*1000):j.publication_date?new Date(j.publication_date):j.date?new Date(j.date):null;return {id:String(j.slug||j.id||j.url||j.title),title:j.title||'Untitled role',company:j.company_name||j.company||'Employer not listed',location:j.location||j.candidate_required_location||(j.remote?'Remote':''),url:j.url||j.apply_url||j.applyUrl||'',description:liveClean(j.description||j.descriptionPlain||''),tags:(j.tags||[]).join(' '),source,posted:d&&!isNaN(d)?d.toISOString():null,remote:!!j.remote}}
+async function runLiveSearch(){
+ let q=$('liveQuery').value.trim(),market=$('liveMarket').value;
+ if(!q){toast('Enter a job title or skill');return}
+ $('runLiveSearch').disabled=true;$('liveStatus').textContent='Searching live job feeds…';$('liveResults').innerHTML='<div class="empty">Fetching current vacancies…</div>';
+ let tasks=[];
+ if(market!=='india'){
+  tasks.push(fetch('https://remotive.com/api/remote-jobs?limit=100&search='+encodeURIComponent(q)).then(r=>{if(!r.ok)throw Error('Remotive HTTP '+r.status);return r.json()}).then(d=>(d.jobs||[]).map(j=>liveNormal(j,'Remotive'))));
+  tasks.push(fetch('https://www.arbeitnow.com/api/job-board-api?page=1').then(r=>{if(!r.ok)throw Error('Arbeitnow HTTP '+r.status);return r.json()}).then(d=>(d.data||[]).map(j=>liveNormal(j,'Arbeitnow'))));
+ }
+ try{
+  let results=await Promise.allSettled(tasks),all=[],errors=[];
+  results.forEach(r=>{if(r.status==='fulfilled')all.push(...r.value);else errors.push(r.reason.message)});
+  let terms=liveTerms(),age=$('liveAge').value,cutoff=age==='any'?0:Date.now()-Number(age)*86400000,seen=new Set();
+  liveJobs=all.filter(j=>{
+   let hay=(j.title+' '+j.company+' '+j.location+' '+j.tags+' '+($('liveDepth').value==='full'?j.description:'')).toLowerCase();
+   let loc=j.location.toLowerCase(),m=market==='all'||(market==='remote'?(j.remote||loc.includes('remote')):market==='uk'?/united kingdom|\buk\b|england|scotland|wales|london|manchester|birmingham|leeds|bristol/i.test(loc):/germany|france|netherlands|ireland|spain|italy|europe|berlin|paris|amsterdam|dublin|remote/i.test(loc));
+   let recent=!cutoff||(j.posted&&new Date(j.posted).getTime()>=cutoff),key=(j.title+'|'+j.company+'|'+j.location).toLowerCase();
+   if(!terms.some(t=>hay.includes(t))||!m||!recent||seen.has(key))return false;
+   seen.add(key);j.match=liveScore(j,terms);return true;
+  });
+  $('liveStatus').textContent=liveJobs.length+' matches from '+all.length+' fetched listings'+(errors.length?' · Feed issue: '+errors.join(', '):' · Feeds checked');
+  renderLiveResults();
+ }catch(e){$('liveStatus').textContent='Search failed';$('liveResults').innerHTML='<div class="empty"><strong>Could not complete search</strong>'+safe(e.message)+'</div>'}
+ finally{$('runLiveSearch').disabled=false}
+}
+function renderLiveResults(){
+ if(!$('liveResults'))return;
+ let q=($('liveFilter').value||'').toLowerCase(),sort=$('liveSort').value;
+ let list=liveJobs.filter(j=>(j.title+' '+j.company+' '+j.location).toLowerCase().includes(q));
+ list.sort((a,b)=>sort==='newest'?new Date(b.posted||0)-new Date(a.posted||0):b.match-a.match);
+ $('liveResults').innerHTML=list.length?'<div class="grid" style="gap:12px">'+list.map(j=>{
+ let saved=jobs.some(x=>x.sourceUrl===j.url||(x.title===j.title&&x.company===j.company));
+ return '<article class="card"><div class="cardhead"><div><b>'+safe(j.title)+'</b><div class="small muted">'+safe(j.company)+' · '+safe(j.location||'Location not specified')+'</div></div><span class="tag green">'+j.match+' match</span></div><div class="small muted">'+safe(j.source)+(j.posted?' · Posted '+safe(new Date(j.posted).toLocaleDateString()):'')+(j.remote?' · Remote':'')+'</div><p class="small">'+safe((j.description||j.tags||'No description provided').slice(0,300))+'</p><div class="actions">'+(j.url?'<a class="btn ghost" target="_blank" rel="noopener" href="'+safe(j.url)+'">View vacancy ↗</a>':'')+'<button class="btn" data-save-live="'+safe(j.id)+'" '+(saved?'disabled':'')+'>'+(saved?'Already saved':'＋ Save to tracker')+'</button></div></article>'
+ }).join('')+'</div>':'<div class="empty"><strong>No matching vacancies found</strong>Try broader keywords, another market or a longer date range.</div>';
+ $('indiaLinks').style.display=$('liveMarket').value==='india'||$('liveMarket').value==='all'?'block':'none';
+ $('indiaSearchLinks').innerHTML=[['LinkedIn','https://www.linkedin.com/jobs/search/?keywords='+encodeURIComponent($('liveQuery').value)+'&location=India'],['Naukri','https://www.naukri.com/'+encodeURIComponent($('liveQuery').value.toLowerCase().replace(/\s+/g,'-'))+'-jobs'],['Indeed India','https://in.indeed.com/jobs?q='+encodeURIComponent($('liveQuery').value)],['Foundit','https://www.foundit.in/srp/results?query='+encodeURIComponent($('liveQuery').value)]].map(x=>'<a class="btn ghost" target="_blank" rel="noopener" href="'+x[1]+'">'+x[0]+' ↗</a>').join('');
+ document.querySelectorAll('[data-save-live]').forEach(b=>b.onclick=()=>{
+ let j=liveJobs.find(x=>String(x.id)===b.dataset.saveLive);if(!j)return;
+ if(jobs.some(x=>x.sourceUrl===j.url||(x.title===j.title&&x.company===j.company))){toast('Already saved');return}
+ jobs.push({id:String(Date.now()),title:j.title,company:j.company,country:/united kingdom|england|scotland|wales|london|manchester/i.test(j.location)?'United Kingdom':j.remote?'Remote':'Other',location:j.location,family:'Other',url:j.url,sourceUrl:j.url,source:j.source,score:j.match,status:'New',notes:'Found via '+j.source+'. Verify vacancy details and closing date with the employer.',updated:new Date().toISOString()});
+ save();renderAll();renderLiveResults();toast('Vacancy saved to your tracker')
+ });
+}
+$('runLiveSearch').onclick=runLiveSearch;
+$('clearLiveSearch').onclick=()=>{liveJobs=[];$('liveStatus').textContent='Results cleared';renderLiveResults()};
+$('liveFilter').oninput=renderLiveResults;$('liveSort').onchange=renderLiveResults;
+
 function renderAll(){renderDashboard();if($('view-jobs').classList.contains('active'))renderJobs();if($('view-tracker').classList.contains('active'))renderTracker()}
 ['jobSearch','countryFilter','statusFilter'].forEach(id=>$(id).addEventListener(id==='jobSearch'?'input':'change',renderJobs));
 $('importBtn').onclick=()=>$('csvFile').click();

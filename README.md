@@ -19,12 +19,11 @@ The browser app includes a live vacancy-search workspace, saved vacancy list, ap
 
 ### Live vacancy search
 
-- Search live public feeds from **Remotive** (remote roles) and **Arbeitnow** (Europe-focused roles) using a keyword query.
-- Filter by available market, posting age and search depth; rank matches and remove duplicate listings.
-- Open the original vacancy and save suitable roles directly into the application tracker.
-- India searches also generate direct search links for LinkedIn, Naukri, Indeed India and Foundit.
-
-**Coverage limitations:** the public feeds are not a complete index of all jobs. Arbeitnow is Europe-focused and Remotive is remote-first; the browser edition does not currently have a comprehensive India or UK job-board API. India results therefore rely on external search links. Search runs when you press the search button; it is not a background alert service. Data is stored in that browser's local storage and does not automatically sync between devices. Export a JSON backup regularly. Match ranking is a keyword heuristic, not a hiring or visa eligibility score.
+- The browser app automatically starts an India vacancy search when opened, using its India public feed and CV-targeted legal, contracts, IP and compliance role queries.
+- Eligible matches are ranked against the candidate profile and automatically added to Saved Vacancies, with duplicate detection. The user can still run another search manually.
+- Each saved vacancy is marked as new for review; JobPilot does not submit applications automatically.
+- Search results are limited to the connected public feed and are not a complete index of Indian vacancies. Match scores are keyword-based relevance estimates, not hiring probabilities or eligibility decisions.
+- Automatic discovery runs while the browser app is opened; it is not a continuously running background service. Saved data remains in that browser's local storage and does not automatically sync between devices. Export a JSON backup regularly.
 
 ## Python / Streamlit workflow
 

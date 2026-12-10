@@ -1,4 +1,5 @@
 name: Deploy JobPilot browser app
+# Re-deploy after Pages settings are enabled
 on:
   push:
     branches: [jobpilot-v2]

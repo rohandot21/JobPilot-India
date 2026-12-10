@@ -15,9 +15,16 @@ The standalone browser app is in `web/index.html`. It works on desktop and mobil
 3. Open the **Actions** tab and run **Deploy JobPilot browser app** (or push a change to the `jobpilot-v2` branch).
 4. When the workflow completes, open the Pages URL shown in the workflow deployment. It will normally be `https://rohandot21.github.io/JobPilot-India/`.
 
-The browser app includes a dashboard, India/UK vacancy list, CSV import, application tracker, CV/job-description keyword comparison, editable cover-letter starter, candidate profile and CSV/JSON backups.
+The browser app includes a live vacancy-search workspace, saved vacancy list, application tracker, CV/job-description keyword comparison, editable cover-letter starter, candidate profile and CSV/JSON backups.
 
-**Browser app limitations:** vacancy discovery is manual or via CSV import; it does not scrape job sites, connect to live job feeds, or use a hosted AI model. Data is stored in that browser's local storage and does not automatically sync between devices. Export a JSON backup regularly. The CV comparison is a basic keyword aid, not a hiring or visa eligibility score.
+### Live vacancy search
+
+- Search live public feeds from **Remotive** (remote roles) and **Arbeitnow** (Europe-focused roles) using a keyword query.
+- Filter by available market, posting age and search depth; rank matches and remove duplicate listings.
+- Open the original vacancy and save suitable roles directly into the application tracker.
+- India searches also generate direct search links for LinkedIn, Naukri, Indeed India and Foundit.
+
+**Coverage limitations:** the public feeds are not a complete index of all jobs. Arbeitnow is Europe-focused and Remotive is remote-first; the browser edition does not currently have a comprehensive India or UK job-board API. India results therefore rely on external search links. Search runs when you press the search button; it is not a background alert service. Data is stored in that browser's local storage and does not automatically sync between devices. Export a JSON backup regularly. Match ranking is a keyword heuristic, not a hiring or visa eligibility score.
 
 ## Python / Streamlit workflow
 

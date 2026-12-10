@@ -46,9 +46,9 @@
   <div class="card"><div class="cardhead"><div><h2>Live vacancy discovery</h2><div class="small muted">Search Indian vacancies against your actual qualifications and experience, then rank the strongest evidence-based fits.</div></div><span class="tag green">CV-targeted search</span></div>
    <div class="formgrid"><div class="field"><label>Keywords / role</label><input id="liveQuery" value="legal associate, legal executive, contracts analyst, IP paralegal" placeholder="Add a role or skill to prioritise"></div><div class="field"><label>Market</label><select id="liveMarket"><option value="india" selected>India</option><option value="all">All available markets</option><option value="uk">United Kingdom</option><option value="europe">Europe</option><option value="remote">Remote</option></select></div></div>
    <div class="formgrid"><div class="field"><label>Indian city (optional)</label><input id="liveCity" placeholder="e.g. Bengaluru, Mumbai, Pune"></div><div class="field"><label>Job type</label><select id="liveType"><option value="">All job types</option><option value="full-time">Full-time</option><option value="part-time">Part-time</option><option value="internship">Internship</option><option value="work-from-home">Work from home</option></select></div></div><div class="formgrid"><div class="field"><label>Posted within</label><select id="liveAge"><option value="any">Any available date</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></div><div class="field"><label>Search depth</label><select id="liveDepth"><option value="title">Title and tags</option><option value="full">Title, tags and description</option></select></div></div>
-   <div class="actions"><button class="btn" id="runLiveSearch">⌕ Search live vacancies</button><button class="btn ghost" id="clearLiveSearch">Clear results</button><span class="small muted" id="liveStatus">Search public feeds for current openings.</span></div>
+   <div class="actions"><button class="btn" id="runLiveSearch">⌕ Find & auto-save CV matches</button><button class="btn ghost" id="clearLiveSearch">Clear results</button><span class="small muted" id="liveStatus">Search public feeds for current openings.</span></div>
   </div>
-  <div class="notice" id="sourceNotice">Your ranking prioritises early-career legal, contracts, IP and compliance support roles supported by your BA LLB, Manchester LLM and Tech Mahindra / Engineers India internships. It is a fit score, not a guarantee of hiring.</div>
+  <div class="notice" id="sourceNotice">Auto mode: when this app opens, JobPilot searches India and automatically adds eligible CV-matched vacancies to Saved Vacancies. It will not apply to jobs for you. Your ranking prioritises early-career legal, contracts, IP and compliance support roles supported by your BA LLB, Manchester LLM and Tech Mahindra / Engineers India internships. It is a fit score, not a guarantee of hiring.</div>
   <div class="toolbar" style="margin-top:15px"><input id="liveFilter" placeholder="Filter results by employer, title or location…"><select id="liveSort"><option value="match">Best match</option><option value="newest">Newest first</option></select></div>
   <div id="liveResults"><div class="empty"><strong>Ready to find vacancies</strong>Enter a role or skill and select Search live vacancies.</div></div>
   <div class="card" id="indiaLinks" style="margin-top:16px;display:none"><h2>Additional India job searches</h2><p class="small muted">The free feeds do not provide reliable India-wide coverage. These links open current searches on established job boards.</p><div class="actions" id="indiaSearchLinks"></div></div>
@@ -220,12 +220,24 @@ async function runLiveSearch(){
    if(fit.score<28||!m||!recent||seen.has(key))return false;
    seen.add(key);j.match=fit.score;j.fitRole=fit.role;j.fitEvidence=fit.evidence;j.fitEntry=fit.entry;return true;
   });
-  $('liveStatus').textContent=liveJobs.length+' matching vacancies from '+all.length+' fetched listings'+(errors.length?' · Source error: '+errors.join(' | '):' · India source: Youth4work');
+  const autoAdded=autoSaveLiveMatches(liveJobs);\n  $('liveStatus').textContent=liveJobs.length+' CV-matched vacancies from '+all.length+' fetched listings · '+autoAdded+' new vacancies automatically saved'+(errors.length?' · Source error: '+errors.join(' | '):' · India source: Youth4work');
   if(!all.length&&errors.length)$('liveResults').innerHTML='<div class="empty"><strong>India job feed could not be reached</strong>'+safe(errors.join(' · '))+'<p class="small">Try again shortly. This is a source/API error, not proof that no Indian vacancies exist.</p></div>';
   else if(!liveJobs.length&&market==='india')$('liveResults').innerHTML='<div class="empty"><strong>No matches in the India feed for these terms</strong>Try a broader title such as legal, compliance, analyst, associate, AML or KYC. Use the India job-board links below to check wider coverage.</div>';
   else renderLiveResults();
  }catch(e){$('liveStatus').textContent='Search failed: '+e.message;$('liveResults').innerHTML='<div class="empty"><strong>Could not complete search</strong>'+safe(e.message)+'</div>'}
  finally{$('runLiveSearch').disabled=false}
+}
+function autoSaveLiveMatches(matches){
+ let added=0;
+ for(const j of matches){
+  const duplicate=jobs.some(x=>(j.url&&((x.sourceUrl||x.url)===j.url))||(String(x.title||'').trim().toLowerCase()===String(j.title||'').trim().toLowerCase()&&String(x.company||'').trim().toLowerCase()===String(j.company||'').trim().toLowerCase()));
+  if(duplicate)continue;
+  const india=j.source==='Youth4work'||/india|bengaluru|bangalore|mumbai|pune|hyderabad|chennai|delhi|gurugram|gurgaon|noida|kolkata|ahmedabad|jaipur|kochi/i.test(j.location);
+  jobs.push({id:String(Date.now()+added),title:j.title,company:j.company,country:india?'India':/united kingdom|england|scotland|wales|london|manchester/i.test(j.location)?'United Kingdom':j.remote?'Remote':'Other',location:j.location,family:j.fitRole||'Other',url:j.url,sourceUrl:j.url,source:j.source,score:j.match,status:'New',notes:'Automatically added by JobPilot because this vacancy matched your CV-targeted role and evidence filters. Verify requirements, closing date and employer details before applying.',updated:new Date().toISOString()});
+  added++;
+ }
+ if(added){save();renderAll()}
+ return added;
 }
 function renderLiveResults(){
  if(!$('liveResults'))return;
@@ -258,7 +270,7 @@ function download(name,content,type){let a=document.createElement('a'),u=URL.cre
 $('exportJobs').onclick=()=>{let cols=['title','company','country','location','family','url','score','status','notes'];let csv=[cols.join(','),...jobs.map(j=>cols.map(k=>'"'+String(j[k]??'').replace(/"/g,'""')+'"').join(','))].join('\n');download('jobpilot-v2-vacancies.csv','\ufeff'+csv,'text/csv;charset=utf-8');};
 $('backupBtn').onclick=()=>download('jobpilot-v2-backup.json',JSON.stringify({jobs,profile},null,2),'application/json');
 $('restoreBtn').onclick=()=>$('backupFile').click();
-$('backupFile').onchange=async e=>{try{let d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.jobs))throw Error('Invalid backup');jobs=d.jobs;profile=d.profile||profile;save();localStorage.setItem(PROFILE,JSON.stringify(profile));loadProfile();renderAll();toast('Backup restored')}catch(err){toast('Could not restore backup: '+err.message)}};
+$('backupFile').onchange=async e=>{try{let d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.jobs))throw Error('Invalid backup');jobs=d.jobs;profile=d.profile||profile;save();localStorage.setItem(PROFILE,JSON.stringify(profile));loadProfile();renderAll();\n// Automatically discover and save relevant India vacancies whenever the workspace is opened.\nif($('liveMarket').value==='india')runLiveSearch();toast('Backup restored')}catch(err){toast('Could not restore backup: '+err.message)}};
 $('clearData').onclick=()=>{if(confirm('Delete every saved vacancy from this browser? This cannot be undone unless you have a backup.')){jobs=[];save();renderAll();toast('Saved vacancies cleared')}};
 function loadProfile(){$('pEducation').value=profile.education||'';$('pMarkets').value=profile.markets||'India and United Kingdom';$('pRoles').value=profile.roles||'';$('pFacts').value=profile.facts||''}
 $('saveProfile').onclick=()=>{profile={education:$('pEducation').value,markets:$('pMarkets').value,roles:$('pRoles').value,facts:$('pFacts').value};localStorage.setItem(PROFILE,JSON.stringify(profile));toast('Profile saved')};

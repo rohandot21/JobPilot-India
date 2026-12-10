@@ -2,7 +2,7 @@ name: Deploy JobPilot browser app
 # Re-deploy after Pages settings are enabled
 on:
   push:
-    branches: [jobpilot-v2]
+    branches: [main, jobpilot-v2]
     paths:
       - "web/**"
       - ".github/workflows/pages.yml"

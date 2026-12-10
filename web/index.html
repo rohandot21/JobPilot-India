@@ -142,13 +142,36 @@ function liveClean(s){return String(s||'').replace(/<[^>]*>/g,' ').replace(/&nbs
 function liveTerms(){return $('liveQuery').value.toLowerCase().split(/[,\s]+/).filter(x=>x.length>2)}
 function liveScore(j,terms){let hay=(j.title+' '+j.company+' '+j.location+' '+j.tags+' '+($('liveDepth').value==='full'?j.description:'')).toLowerCase();let hits=terms.filter(t=>hay.includes(t));return Math.round(hits.length/Math.max(1,terms.length)*100)+(terms.some(t=>j.title.toLowerCase().includes(t))?15:0)}
 function liveNormal(j,source){let d=j.created_at?new Date(Number(j.created_at)*1000):j.publication_date?new Date(j.publication_date):j.date?new Date(j.date):null;return {id:String(j.slug||j.id||j.url||j.title),title:j.title||'Untitled role',company:j.company_name||j.company||'Employer not listed',location:j.location||j.candidate_required_location||(j.remote?'Remote':''),url:j.url||j.apply_url||j.applyUrl||'',description:liveClean(j.description||j.descriptionPlain||''),tags:(j.tags||[]).join(' '),source,posted:d&&!isNaN(d)?d.toISOString():null,remote:!!j.remote}}
+function youthRows(payload){
+ const candidates=[payload?.results,payload?.data,payload?.jobs,payload?.result?.results,payload?.result?.data,payload?.result?.jobs,payload?.structuredContent?.results,payload?.structuredContent?.data];
+ for(const x of candidates){if(Array.isArray(x))return x;if(x&&Array.isArray(x.items))return x.items}
+ if(Array.isArray(payload))return payload;
+ if(Array.isArray(payload?.content)){for(const c of payload.content){if(typeof c.text==='string'){try{return youthRows(JSON.parse(c.text))}catch{}}}}
+ return [];
+}
+function youthText(v){if(Array.isArray(v))return v.map(x=>typeof x==='string'?x:(x?.name||x?.skill||'')).filter(Boolean).join(' ');return typeof v==='string'?v:''}
+function youthNormal(j){
+ const city=j.city||j.location||j.jobLocation||j.job_location||'';
+ const state=j.state||j.stateName||'';
+ const location=[city,state].filter(Boolean).join(', ');
+ const posted=j.posted||j.postedAt||j.posted_at||j.createdAt||j.created_at||j.date||null;
+ return {id:String(j.id||j.job_id||j.jobId||j.url||j.title),title:j.title||j.job_title||j.jobTitle||'Untitled role',company:j.company||j.company_name||j.companyName||j.employer||j.organization||'Employer not listed',location:location||'India',url:j.url||j.job_url||j.apply_url||j.applyUrl||j.jobUrl||'',description:liveClean(j.description||j.summary||j.shortDescription||''),tags:youthText(j.skills||j.tags||j.requiredSkills),source:'Youth4work',posted:posted?(/^[0-9]{10,13}$/.test(String(posted))?new Date(Number(posted)<1e12?Number(posted)*1000:Number(posted)).toISOString():posted):null,remote:/remote|work from home/i.test(String(j.type||j.work_mode||j.workMode||'')),experience:j.experienceYears??j.experience??null,salary:j.salaryLakhsPerYear??j.salary??null};
+}
+async function searchYouth4work(query,page){
+ const response=await fetch('https://mcp.youth4work.com/api/v1/public/tools/search_jobs',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query, page})});
+ const body=await response.json().catch(()=>({}));
+ if(!response.ok)throw Error('Youth4work returned HTTP '+response.status+(body.error?': '+body.error:''));
+ const rows=youthRows(body);
+ if(!rows.length&&body.error)throw Error('Youth4work: '+body.error);
+ return {rows:rows.map(youthNormal),hasMore:!!(body.hasMore||body.result?.hasMore||body.data?.hasMore)};
+}
 async function runLiveSearch(){
  let q=$('liveQuery').value.trim(),market=$('liveMarket').value;
  if(!q){toast('Enter a job title or skill');return}
- $('runLiveSearch').disabled=true;$('liveStatus').textContent='Searching live job feeds…';$('liveResults').innerHTML='<div class="empty">Fetching current vacancies…</div>';
+ $('runLiveSearch').disabled=true;$('liveStatus').textContent='Searching India job listings…';$('liveResults').innerHTML='<div class="empty">Fetching current vacancies…</div>';
  let tasks=[];
  if(market==='india'||market==='all'){
-  tasks.push(fetch('https://mcp.youth4work.com/api/v1/public/tools/search_jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:q,page:1})}).then(async r=>{if(!r.ok)throw Error('Youth4work HTTP '+r.status);let d=await r.json();let rows=d.results||d.data||d.jobs||[];return rows.map(j=>({id:String(j.id||j.job_id||j.url||j.title),title:j.title||j.job_title||'Untitled role',company:j.company||j.company_name||'Employer not listed',location:[j.city,j.state,'India'].filter(Boolean).join(', '),url:j.url||j.job_url||j.apply_url||'',description:liveClean(j.description||j.summary||''),tags:j.skills||'',source:'Youth4work',posted:j.posted||j.posted_at||null,remote:/remote|work from home/i.test(String(j.type||j.work_mode||''))}));}));
+  tasks.push((async()=>{let found=[];for(let page=1;page<=3;page++){let batch=await searchYouth4work(q,page);found.push(...batch.rows);if(!batch.hasMore&&batch.rows.length<20)break;if(!batch.rows.length)break;}return found;})());
  }
  if(market!=='india'){
   tasks.push(fetch('https://remotive.com/api/remote-jobs?limit=100&search='+encodeURIComponent(q)).then(r=>{if(!r.ok)throw Error('Remotive HTTP '+r.status);return r.json()}).then(d=>(d.jobs||[]).map(j=>liveNormal(j,'Remotive'))));
@@ -156,7 +179,7 @@ async function runLiveSearch(){
  }
  try{
   let results=await Promise.allSettled(tasks),all=[],errors=[];
-  results.forEach(r=>{if(r.status==='fulfilled')all.push(...r.value);else errors.push(r.reason.message)});
+  results.forEach(r=>{if(r.status==='fulfilled')all.push(...r.value);else errors.push(r.reason?.message||'Unknown feed error')});
   let terms=liveTerms(),age=$('liveAge').value,cutoff=age==='any'?0:Date.now()-Number(age)*86400000,seen=new Set();
   liveJobs=all.filter(j=>{
    let hay=(j.title+' '+j.company+' '+j.location+' '+j.tags+' '+($('liveDepth').value==='full'?j.description:'')).toLowerCase();
@@ -165,9 +188,11 @@ async function runLiveSearch(){
    if(!terms.some(t=>hay.includes(t))||!m||!recent||seen.has(key))return false;
    seen.add(key);j.match=liveScore(j,terms);return true;
   });
-  $('liveStatus').textContent=liveJobs.length+' matches from '+all.length+' fetched listings'+(errors.length?' · Feed issue: '+errors.join(', '):' · Feeds checked');
-  renderLiveResults();
- }catch(e){$('liveStatus').textContent='Search failed';$('liveResults').innerHTML='<div class="empty"><strong>Could not complete search</strong>'+safe(e.message)+'</div>'}
+  $('liveStatus').textContent=liveJobs.length+' matching vacancies from '+all.length+' fetched listings'+(errors.length?' · Source error: '+errors.join(' | '):' · India source: Youth4work');
+  if(!all.length&&errors.length)$('liveResults').innerHTML='<div class="empty"><strong>India job feed could not be reached</strong>'+safe(errors.join(' · '))+'<p class="small">Try again shortly. This is a source/API error, not proof that no Indian vacancies exist.</p></div>';
+  else if(!liveJobs.length&&market==='india')$('liveResults').innerHTML='<div class="empty"><strong>No matches in the India feed for these terms</strong>Try a broader title such as legal, compliance, analyst, associate, AML or KYC. Use the India job-board links below to check wider coverage.</div>';
+  else renderLiveResults();
+ }catch(e){$('liveStatus').textContent='Search failed: '+e.message;$('liveResults').innerHTML='<div class="empty"><strong>Could not complete search</strong>'+safe(e.message)+'</div>'}
  finally{$('runLiveSearch').disabled=false}
 }
 function renderLiveResults(){
